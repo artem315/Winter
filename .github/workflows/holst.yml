@@ -1,0 +1,36 @@
+name: Холст — сборка программы
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'holst/**'
+      - '.github/workflows/holst.yml'
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: holst
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holst-${{ matrix.os }}
+          path: |
+            holst/dist/*.exe
+            holst/dist/*.AppImage
+          if-no-files-found: error

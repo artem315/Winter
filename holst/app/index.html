@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Холст — графический редактор</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="menubar">
+      <div class="brand"><img src="icon.svg" alt="" width="18" height="18"><span>Холст</span></div>
+      <nav id="menus"></nav>
+    </header>
+
+    <div id="optionsbar">
+      <div id="tool-name"></div>
+      <div id="tool-options"></div>
+    </div>
+
+    <div id="main">
+      <aside id="toolbar">
+        <div id="tools"></div>
+        <div class="mini-colors">
+          <button class="sw sw-bg" type="button" title="Фоновый цвет"></button>
+          <button class="sw sw-fg" type="button" title="Основной цвет"></button>
+          <button class="mini-btn swap-colors" type="button" title="Поменять местами (X)">⇄</button>
+          <button class="mini-btn reset-colors" type="button" title="Чёрный и белый (D)">◩</button>
+        </div>
+      </aside>
+
+      <section id="center">
+        <div id="tabs"></div>
+        <div id="workspace">
+          <canvas id="view"></canvas>
+          <div id="welcome">
+            <img src="icon.svg" alt="" width="88" height="88">
+            <h1>Холст</h1>
+            <p>Графический редактор со слоями, кистями и фильтрами</p>
+            <div class="welcome-buttons">
+              <button class="btn primary" id="welcome-new" type="button">Создать документ</button>
+              <button class="btn" id="welcome-open" type="button">Открыть файл</button>
+            </div>
+            <p class="muted">Или перетащите картинку в окно · вставьте её через Ctrl+V · F1 — горячие клавиши</p>
+          </div>
+        </div>
+      </section>
+
+      <aside id="panels">
+        <div class="panel" id="panel-color">
+          <div class="panel-title">Цвет</div>
+          <div class="color-top">
+            <div class="big-colors">
+              <button class="sw sw-bg" type="button" title="Фоновый цвет"></button>
+              <button class="sw sw-fg" type="button" title="Основной цвет"></button>
+            </div>
+            <div class="color-fields">
+              <label class="hex-field"># <input id="hex" maxlength="7" spellcheck="false"></label>
+              <div id="rgb-info"></div>
+              <div class="color-btns">
+                <button class="mini-btn swap-colors" type="button" title="Поменять местами (X)">⇄</button>
+                <button class="mini-btn reset-colors" type="button" title="Чёрный и белый (D)">◩</button>
+              </div>
+            </div>
+          </div>
+          <canvas id="sv" width="256" height="120"></canvas>
+          <canvas id="hue" width="256" height="12"></canvas>
+          <div id="swatches"></div>
+          <input type="color" id="native-color" tabindex="-1">
+        </div>
+
+        <div class="panel" id="panel-layers">
+          <div class="panel-title">Слои</div>
+          <div class="layer-controls">
+            <select id="layer-blend" class="needs-doc" title="Режим наложения"></select>
+            <label class="layer-op" title="Непрозрачность слоя">
+              <input type="range" id="layer-opacity" class="needs-doc" min="0" max="100" value="100">
+              <input type="number" id="layer-opacity-num" class="num needs-doc" min="0" max="100" value="100">%
+            </label>
+          </div>
+          <div id="layer-list"></div>
+          <div class="layer-actions">
+            <button id="layer-new" class="needs-doc" type="button" title="Новый слой (Ctrl+Shift+N)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M10 6.5v7M6.5 10h7"/></svg></button>
+            <button id="layer-dup" class="needs-doc" type="button" title="Дублировать слой (Ctrl+J)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6.5" y="6.5" width="10.5" height="10.5" rx="1.5"/><path d="M13.5 6.5V4.5A1.5 1.5 0 0 0 12 3H4.5A1.5 1.5 0 0 0 3 4.5V12A1.5 1.5 0 0 0 4.5 13.5h2"/></svg></button>
+            <button id="layer-merge" class="needs-doc" type="button" title="Объединить с нижним (Ctrl+E)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v4l4 4 4-4V3M10 11v6M7 14.5l3 3 3-3"/></svg></button>
+            <button id="layer-up" class="needs-doc" type="button" title="Слой выше (Ctrl+])"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
+            <button id="layer-down" class="needs-doc" type="button" title="Слой ниже (Ctrl+[)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button>
+            <button id="layer-del" class="needs-doc" type="button" title="Удалить слой"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5.5h13M8 5.5V3.5h4v2M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/></svg></button>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-history">
+          <div class="panel-title">История</div>
+          <div id="history-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="statusbar">
+      <label class="st-zoom"><input id="st-zoom" type="number" min="1" max="6400" step="1">%</label>
+      <span id="st-size"></span>
+      <span id="st-layers"></span>
+      <span id="st-pos"></span>
+    </footer>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast"></div>
+  <input type="file" id="file-input" multiple accept="image/*,.holst" hidden>
+  <input type="file" id="place-input" multiple accept="image/*" hidden>
+
+  <script src="js/core.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/ops.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
